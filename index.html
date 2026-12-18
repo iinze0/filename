@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>filename</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#222}textarea,input{width:100%;box-sizing:border-box;font:inherit;padding:.5rem;border:1px solid #bbb;border-radius:6px}textarea{min-height:140px;font-family:ui-monospace,monospace}button{font:inherit;padding:.4rem .9rem;margin:.4rem .4rem .4rem 0;border:1px solid #444;background:#fff;border-radius:6px;cursor:pointer}table{border-collapse:collapse;width:100%;margin:.6rem 0}td,th{border:1px solid #ccc;padding:.3rem .5rem;text-align:left}pre{background:#f4f4f4;padding:.7rem;border-radius:6px;white-space:pre-wrap;overflow:auto}.bad{background:#fde8e8}.ok{background:#e8f7e8}small{color:#666}@media(prefers-color-scheme:dark){body{background:#181818;color:#ddd}textarea,input,button{background:#222;color:#ddd;border-color:#666}pre{background:#252525}td,th{border-color:#444}.bad{background:#4a2222}.ok{background:#1f3a1f}small{color:#999}}</style></head><body>
+<h1>filename</h1><p>Paste file names, one per line. Pick rules, preview old to new, copy a bash script. Nothing is renamed here; you run the script yourself.</p>
+<textarea id="in" placeholder="My Photo 1.JPG&#10;My Photo 2.JPG"></textarea>
+<p><label><input type="checkbox" id="lower" checked style="width:auto"> lowercase</label> <label><input type="checkbox" id="space" checked style="width:auto"> spaces to _</label> <label><input type="checkbox" id="strip" checked style="width:auto"> strip odd characters</label></p>
+<input id="find" placeholder="Find (optional)" style="width:32%"> <input id="repl" placeholder="Replace with" style="width:32%"> <input id="prefix" placeholder="Prefix" style="width:20%">
+<button onclick="run()">Preview</button><button onclick="navigator.clipboard.writeText(sh.textContent)">Copy script</button>
+<div id="out"></div><pre id="sh"></pre>
+<script>
+function rename(n,o){const i=n.lastIndexOf('.');let ext=i>0?n.slice(i):'',b=i>0?n.slice(0,i):n;
+ if(o.find)b=b.split(o.find).join(o.repl||'');if(o.space)b=b.replace(/\s+/g,'_');if(o.strip)b=b.replace(/[^\w.\-]/g,'');
+ b=(o.prefix||'')+b;if(o.lower){b=b.toLowerCase();ext=ext.toLowerCase()}return b+ext}
+const q=s=>"'"+s.replace(/'/g,"'\\''")+"'";
+function script(pairs){const seen=new Set(),lines=['#!/bin/bash','set -e'];for(const[a,b]of pairs){if(a===b)continue;if(seen.has(b)){lines.push('# SKIPPED (name collision): '+a+' -> '+b);continue}seen.add(b);lines.push('mv -n -- '+q(a)+' '+q(b))}return lines.join('\n')}
+function run(){const names=document.getElementById('in').value.split(/\n/).map(s=>s.trim()).filter(Boolean);
+ const o={lower:lower.checked,space:space.checked,strip:strip.checked,find:document.getElementById("find").value,repl:repl.value,prefix:prefix.value};
+ const pairs=names.map(n=>[n,rename(n,o)]);const e=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ out.innerHTML='<table><tr><th>Old</th><th>New</th></tr>'+pairs.map(p=>'<tr><td>'+e(p[0])+'</td><td>'+e(p[1])+'</td></tr>').join('')+'</table>';sh.textContent=script(pairs)}
+if(typeof module!=='undefined')module.exports={rename,script};
+</script></body></html>
